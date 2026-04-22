@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Real-Time Fraud Analytics Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+    font-family:'Segoe UI',sans-serif;
+    background:linear-gradient(135deg,#eef3f9,#dde7f5);
+    margin:0;
+    padding:25px;
+}
+
+.container{
+    max-width:1250px;
+    margin:auto;
+}
+
+.header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:20px;
+}
+
+.system-title{
+    font-weight:700;
+    color:#0d47a1;
+}
+
+.live-badge{
+    background:#e3f2fd;
+    color:#0d47a1;
+    padding:6px 14px;
+    border-radius:20px;
+    font-size:13px;
+    font-weight:600;
+}
+
+.pulse{
+    height:10px;
+    width:10px;
+    background:#2e7d32;
+    border-radius:50%;
+    display:inline-block;
+    margin-right:6px;
+    animation:pulse 1.5s infinite;
+}
+
+@keyframes pulse{
+    0%{opacity:.3;transform:scale(.8);}
+    50%{opacity:1;transform:scale(1.2);}
+    100%{opacity:.3;transform:scale(.8);}
+}
+
+.card{
+    background:white;
+    border-radius:16px;
+    padding:22px;
+    margin-bottom:22px;
+    box-shadow:0 10px 25px rgba(0,0,0,0.12);
+    transition:0.3s;
+}
+
+.card:hover{
+    transform:translateY(-3px);
+}
+
+.row{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+    gap:20px;
+}
+
+.metric h3{
+    color:#6c757d;
+    font-size:14px;
+    margin-bottom:5px;
+}
+
+.metric h2{
+    font-size:30px;
+    font-weight:700;
+    color:#0d47a1;
+}
+
+/* Risk color borders for metric cards */
+.low-risk { border-left: 6px solid #2e7d32; background:#e8f5e9; }
+.medium-risk { border-left: 6px solid #f9a825; background:#fff8e1; }
+.high-risk { border-left: 6px solid #c62828; background:#fdecea; }
+
+canvas{
+    height:260px !important;
+}
+
+.result-card{
+    margin-top:18px;
+    padding:18px;
+    border-radius:12px;
+}
+
+.genuine-box{
+    background:#e8f5e9;
+    border-left:6px solid #2e7d32;
+}
+
+.fraud-box{
+    background:#fdecea;
+    border-left:6px solid #c62828;
+}
+
+input{
+    padding:10px;
+    margin:6px;
+    width:220px;
+    border-radius:6px;
+    border:1px solid #ccc;
+}
+
+button{
+    padding:10px 22px;
+    background:#1565c0;
+    color:white;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:600;
+}
+
+button:hover{
+    background:#0b4aa2;
+}
+
+.note{
+    font-size:13px;
+    color:#6c757d;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="header">
+<div>
+<h2 class="system-title">Insurance Claim Fraud Analytics</h2>
+
+<span class="live-badge">
+<span class="pulse"></span>
+Real-Time Monitoring Active
+</span>
+</div>
+
+<div>
+<strong>Welcome, {{ username }}</strong>
+</div>
+</div>
+
+<div class="row">
+
+<div class="card metric low-risk">
+<h3>Low Risk Claims</h3>
+<h2 id="lowCount">0</h2>
+</div>
+
+<div class="card metric medium-risk">
+<h3>Medium Risk Claims</h3>
+<h2 id="mediumCount">0</h2>
+</div>
+
+<div class="card metric high-risk">
+<h3>High Risk Claims</h3>
+<h2 id="highCount">0</h2>
+</div>
+
+<div class="card metric">
+<h3>Total Claims Processed</h3>
+<h2 id="total">0</h2>
+</div>
+
+</div>
+
+<div class="row">
+
+<div class="card">
+<h3>Risk Percentage Distribution</h3>
+<canvas id="pieChart"></canvas>
+</div>
+
+<div class="card">
+<h3>Prediction Risk Counts</h3>
+<canvas id="barChart"></canvas>
+</div>
+
+</div>
+
+<div class="card">
+
+<h3>Individual Claim Verification</h3>
+<p class="note">
+Manual risk estimation using real-time fraud scoring logic.
+</p>
+
+<input id="policyId" placeholder="Policy ID">
+<input id="claimDate" type="date">
+<input id="mobile" placeholder="Customer Mobile">
+<br>
+
+<input id="claimAmount" type="number" placeholder="Claim Amount">
+<input id="age" type="number" placeholder="Customer Age">
+<input id="numClaims" type="number" placeholder="Previous Claims">
+
+<br>
+<button onclick="checkClaim()">Verify Claim</button>
+
+<div id="claimResult"></div>
+
+</div>
+
+</div>
+
+<script>
+
+const rawData = {{ results | default([]) | tojson | safe }};
+const data = Array.isArray(rawData) ? rawData : [];
+
+document.addEventListener("DOMContentLoaded", function(){
+
+    if(!data.length){
+        console.log("No data available");
+        return;
+    }
+
+    let low=0, medium=0, high=0;
+
+    data.forEach(item=>{
+        const risk = String(item.risk || "").toUpperCase();
+
+        if(risk==="LOW") low++;
+        else if(risk==="MEDIUM") medium++;
+        else if(risk==="HIGH") high++;
+    });
+
+    document.getElementById("total").innerText=data.length;
+    document.getElementById("lowCount").innerText=low;
+    document.getElementById("mediumCount").innerText=medium;
+    document.getElementById("highCount").innerText=high;
+
+    const total=data.length || 1;  // avoid divide by zero
+
+    const lowP=(low/total)*100;
+    const medP=(medium/total)*100;
+    const highP=(high/total)*100;
+
+    /* PIE */
+    new Chart(document.getElementById("pieChart"),{
+        type:'pie',
+        data:{
+            labels:[
+                `Low (${lowP.toFixed(1)}%)`,
+                `Medium (${medP.toFixed(1)}%)`,
+                `High (${highP.toFixed(1)}%)`
+            ],
+            datasets:[{
+                data:[lowP,medP,highP],
+                backgroundColor:['#2e7d32','#f9a825','#c62828']
+            }]
+        }
+    });
+
+    /* BAR */
+    new Chart(document.getElementById("barChart"),{
+        type:'bar',
+        data:{
+            labels:['Low','Medium','High'],
+            datasets:[{
+                label:'Prediction Count',
+                data:[low,medium,high],
+                backgroundColor:['#2e7d32','#f9a825','#c62828']
+            }]
+        },
+        options:{scales:{y:{beginAtZero:true}}}
+    });
+
+});
+
+function checkClaim(){
+
+    const id=document.getElementById("policyId").value.trim();
+    const date=document.getElementById("claimDate").value;
+    const mobile=document.getElementById("mobile").value.trim();
+
+    const amount=parseFloat(document.getElementById("claimAmount").value)||0;
+    const age=parseInt(document.getElementById("age").value)||0;
+    const prev=parseInt(document.getElementById("numClaims").value)||0;
+
+    const box=document.getElementById("claimResult");
+
+    if(!id || !date || !mobile){
+        box.innerHTML="❌ Please fill mandatory fields";
+        return;
+    }
+
+    let fraudScore=0;
+
+    if(amount>5000) fraudScore+=40;
+    if(prev>3) fraudScore+=30;
+    if(age<21 || age>70) fraudScore+=15;
+    if(mobile.length!==10) fraudScore+=15;
+
+    fraudScore=Math.min(100,Math.max(0,fraudScore));
+    const isFraud=fraudScore>=50;
+
+    box.innerHTML=`
+    <div class="result-card ${isFraud?'fraud-box':'genuine-box'}">
+        <h3>${isFraud?'⚠️ Fraud Detected':'✅ Genuine Claim'}</h3>
+        <p><b>Policy ID:</b> ${id}</p>
+        <p><b>Claim Date:</b> ${date}</p>
+        <p><b>Fraud Risk Score:</b> ${fraudScore}%</p>
+        <p><b>Status:</b> ${isFraud?'Fraud':'Genuine'}</p>
+    </div>`;
+}
+
+</script>
+
+</body>
+</html>

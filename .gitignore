@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+uploads/
+database.db
+.venv/
+env/
+.vscode/
+static/chart*.png

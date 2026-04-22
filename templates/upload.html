@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Upload | Insurance Claim Fraud Detection</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+
+<style>
+
+body{
+font-family:'Poppins',sans-serif;
+background:linear-gradient(135deg,#eef3f9,#dde7f5);
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+}
+
+/* Main Card */
+.card-box{
+width:980px;
+background:#fff;
+border-radius:18px;
+padding:30px;
+box-shadow:0 15px 35px rgba(0,0,0,0.15);
+transition:0.3s;
+}
+
+.card-box:hover{
+transform:translateY(-3px);
+}
+
+/* Header */
+.header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+
+.system-title{
+font-weight:600;
+color:#0d47a1;
+}
+
+/* Live Status Badge */
+.live-badge{
+background:#e3f2fd;
+color:#0d47a1;
+padding:6px 14px;
+border-radius:20px;
+font-size:13px;
+font-weight:600;
+}
+
+/* Pulse animation */
+.pulse{
+height:10px;
+width:10px;
+background:#2e7d32;
+border-radius:50%;
+display:inline-block;
+margin-right:6px;
+animation:pulse 1.5s infinite;
+}
+
+@keyframes pulse{
+0%{opacity:0.3; transform:scale(0.8);}
+50%{opacity:1; transform:scale(1.2);}
+100%{opacity:0.3; transform:scale(0.8);}
+}
+
+/* Logout */
+.logout-btn{
+background:#dc3545;
+color:white;
+padding:6px 14px;
+border-radius:6px;
+text-decoration:none;
+font-weight:500;
+}
+
+.logout-btn:hover{
+background:#bb2d3b;
+color:white;
+}
+
+/* Upload Button */
+.upload-btn{
+width:100%;
+margin-top:15px;
+padding:11px;
+background:#1565c0;
+border:none;
+border-radius:8px;
+color:white;
+font-weight:600;
+}
+
+.upload-btn:hover{
+background:#0b4aa2;
+}
+
+/* Table Preview */
+.table-container{
+margin-top:20px;
+max-height:420px;
+overflow:auto;
+border:1px solid #e0e0e0;
+border-radius:12px;
+padding:12px;
+background:#fafafa;
+}
+
+/* Next Button */
+.next-btn{
+margin-top:18px;
+width:100%;
+font-weight:600;
+}
+
+.section-note{
+font-size:14px;
+color:#6c757d;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="card-box">
+
+<div class="header">
+
+<div>
+<h4 class="system-title mb-1">
+Insurance Claim Fraud Detection
+</h4>
+
+<span class="live-badge">
+<span class="pulse"></span>
+Real-Time Processing Ready
+</span>
+</div>
+
+<div>
+<span class="me-3 fw-semibold">Welcome, {{ username }}</span>
+<a href="{{ url_for('logout') }}" class="logout-btn">Logout</a>
+</div>
+
+</div>
+
+<hr>
+
+<!-- FLASH -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% for category, message in messages %}
+<div class="alert alert-{{ category }}">
+{{ message }}
+</div>
+{% endfor %}
+{% endwith %}
+
+<!-- FORM -->
+<form method="POST" enctype="multipart/form-data">
+
+<label class="fw-semibold mb-2">
+Upload Insurance Claim Dataset (CSV)
+</label>
+
+<p class="section-note">
+System will preprocess and prepare data for real-time fraud risk prediction.
+</p>
+
+<input type="file"
+name="file"
+class="form-control"
+accept=".csv"
+required>
+
+<button type="submit" class="upload-btn">
+Upload & Start Preprocessing
+</button>
+
+</form>
+
+<!-- RESULT AREA -->
+{% if status == "done" and tables %}
+
+<h5 class="mt-4">Processed Dataset Preview (Top 20 Rows)</h5>
+
+<div class="table-container">
+{% for table in tables %}
+{{ table|safe }}
+{% endfor %}
+</div>
+
+<a href="{{ url_for('result') }}"
+class="btn btn-success next-btn">
+Proceed to Fraud Prediction Result
+</a>
+
+{% elif status == "error" %}
+
+<div class="alert alert-danger mt-3">
+❌ Processing failed. Please verify dataset format.
+</div>
+
+{% endif %}
+
+</div>
+
+</body>
+</html>
